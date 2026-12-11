@@ -1,0 +1,62 @@
+name: Publish fork build
+
+on:
+  push:
+    branches:
+      - custom
+
+concurrency:
+  group: flashspace-fork-release-${{ github.sha }}
+
+jobs:
+  publish:
+    if: github.repository == 'torkel-hoge/FlashSpace'
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build for Apple Silicon
+        run: |
+          xcodebuild build \
+            -project FlashSpace.xcodeproj \
+            -scheme FlashSpace \
+            -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' \
+            -derivedDataPath .build-ci \
+            CODE_SIGN_IDENTITY=-
+
+      - name: Verify and package application
+        run: |
+          app=.build-ci/Build/Products/Debug/FlashSpace-Monitor-Move.app
+          archive=FlashSpace-Monitor-Move-arm64.zip
+          test -x "$app/Contents/Resources/flashspace"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
+          unzip -tq "$archive"
+          shasum -a 256 "$archive" > "$archive.sha256"
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="custom-${GITHUB_SHA:0:12}"
+          archive=FlashSpace-Monitor-Move-arm64.zip
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$archive" "$archive.sha256" --clobber
+          else
+            gh release create "$tag" "$archive" "$archive.sha256" \
+              --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "FlashSpace Fork ${GITHUB_SHA:0:12}" \
+              --notes "Automated Apple Silicon build of custom at $GITHUB_SHA. The app is ad hoc signed and has not been notarized."
+          fi
