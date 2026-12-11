@@ -36,6 +36,7 @@ extension HotKeyName {
     static let nextWorkspace = Self("nextWorkspace")
     static let previousWorkspace = Self("previousWorkspace")
     static let recentWorkspace = Self("recentWorkspace")
+    static let moveWorkspaceToNextDisplay = Self("moveWorkspaceToNextDisplay")
 
     static let floatFocusedApp = Self("floatFocusedApp")
     static let unfloatFocusedApp = Self("unfloatFocusedApp")

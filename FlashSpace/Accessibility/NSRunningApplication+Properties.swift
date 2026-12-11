@@ -48,16 +48,16 @@ extension NSRunningApplication {
         return appElement.getAttribute(.focusedWindow)
     }
 
-    var allWindows: [(window: AXUIElement, frame: CGRect)] {
+    var windowElements: [AXUIElement] {
         guard !isPython else { return [] }
 
         let appElement = AXUIElementCreateApplication(safeProcessIdentifier)
         let windows: [AXUIElement]? = appElement.getAttribute(.windows)
+        return windows?.filter { $0.role == "AXWindow" } ?? []
+    }
 
-        return windows?
-            .filter { $0.role == "AXWindow" }
-            .compactMap { window in window.frame.flatMap { (window, $0) } }
-            ?? []
+    var allWindows: [(window: AXUIElement, frame: CGRect)] {
+        windowElements.compactMap { window in window.frame.map { (window, $0) } }
     }
 
     func isOnAnyDisplay(_ displays: Set<DisplayName>) -> Bool {

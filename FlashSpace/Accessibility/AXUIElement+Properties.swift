@@ -12,6 +12,8 @@ extension AXUIElement {
     var title: String? { getAttribute(.title) }
     var isMain: Bool { getAttribute(.main) == true }
     var isMinimized: Bool { getAttribute(.minimized) == true }
+    var isFullScreen: Bool { getAttribute(NSAccessibility.Attribute(rawValue: "AXFullScreen")) == true }
+    var canRestoreLayout: Bool { subrole == "AXStandardWindow" && !isMinimized && !isFullScreen }
     var role: String? { getAttribute(.role) }
     var subrole: String? { getAttribute(.subrole) }
     var document: String? { getAttribute(.document) }

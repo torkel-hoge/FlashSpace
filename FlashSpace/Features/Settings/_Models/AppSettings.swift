@@ -76,6 +76,10 @@ struct AppSettings: Codable {
     var switchToPreviousWorkspace: AppHotKey?
     var switchToNextWorkspace: AppHotKey?
     var switchToRecentWorkspace: AppHotKey?
+    var moveWorkspaceToNextDisplay: AppHotKey?
+    var maximizeWindowsOnWorkspaceMove: Bool?
+    var restoreWindowsOnWorkspaceMove: Bool?
+    var restoreWindowsOnDisplayReconnect: Bool?
     var assignFocusedApp: AppHotKey?
     var unassignFocusedApp: AppHotKey?
     var showUnassignedApps: AppHotKey?

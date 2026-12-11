@@ -115,6 +115,15 @@ struct WorkspacesSettingsView: View {
             hotkey("Show Unassigned Apps", name: .showUnassignedApps, for: $settings.showUnassignedApps)
             hotkey("Hide Unassigned Apps", name: .hideUnassignedApps, for: $settings.hideUnassignedApps)
             hotkey("Hide All Apps", name: .hideAllApps, for: $settings.hideAllApps)
+            hotkey(
+                "Move Workspace to Next Display",
+                name: .moveWorkspaceToNextDisplay,
+                for: $settings.moveWorkspaceToNextDisplay
+            )
+            Toggle("Maximize Windows When Moving Workspace", isOn: $settings.maximizeWindowsOnWorkspaceMove)
+                .help("Fill the destination display’s usable area when no layout has been saved on that display")
+            Toggle("Restore Window Layout on Workspace Move", isOn: $settings.restoreWindowsOnWorkspaceMove)
+                .help("Restore each window’s last size and position on the destination display")
         }
     }
 
@@ -137,6 +146,7 @@ struct WorkspacesSettingsView: View {
 
     private var alternativeDisplays: some View {
         Section("Displays Customization") {
+            Toggle("Restore Windows on Display Reconnect", isOn: $settings.restoreWindowsOnDisplayReconnect)
             HStack {
                 Text("Alternative Displays")
                 TextField("", text: $settings.alternativeDisplays)

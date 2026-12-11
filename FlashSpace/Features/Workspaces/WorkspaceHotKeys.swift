@@ -34,6 +34,7 @@ final class WorkspaceHotKeys {
             getHideUnassignedAppsHotKey(),
             getHideAllAppsHotKey(),
             getRecentWorkspaceHotKey(),
+            getMoveWorkspaceToNextDisplayHotKey(),
             getCycleWorkspacesHotKey(next: false),
             getCycleWorkspacesHotKey(next: true)
         ] +
@@ -181,6 +182,16 @@ final class WorkspaceHotKeys {
             name: .hideAllApps,
             hotKey: shortcut,
             action: action
+        )
+    }
+
+    private func getMoveWorkspaceToNextDisplayHotKey() -> RecordedHotKey? {
+        guard let shortcut = workspaceSettings.moveWorkspaceToNextDisplay else { return nil }
+
+        return RecordedHotKey(
+            name: .moveWorkspaceToNextDisplay,
+            hotKey: shortcut,
+            action: { [weak self] in self?.workspaceManager.moveWorkspaceToNextDisplay() }
         )
     }
 

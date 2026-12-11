@@ -60,9 +60,10 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: © 2025 Wojciech Kulik. All rights reserved.
       configs:
         debug:
-          INFOPLIST_KEY_CFBundleDisplayName: FlashSpace Dev
-          PRODUCT_NAME: FlashSpace-Dev
-          PRODUCT_BUNDLE_IDENTIFIER: pl.wojciechkulik.FlashSpace.dev
+          INFOPLIST_KEY_CFBundleDisplayName: FlashSpace Monitor Move
+          INFOPLIST_KEY_CFBundleName: FlashSpace Monitor Move
+          PRODUCT_NAME: FlashSpace-Monitor-Move
+          PRODUCT_BUNDLE_IDENTIFIER: local.flashspace.monitor-move
 
     dependencies:
       - sdk: ServiceManagement.framework

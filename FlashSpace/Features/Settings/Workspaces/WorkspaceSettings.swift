@@ -37,6 +37,10 @@ final class WorkspaceSettings: ObservableObject {
     @Published var loopWorkspacesOnAllDisplays = false
     @Published var switchWorkspaceOnCursorScreen = false
     @Published var switchToRecentWorkspace: AppHotKey?
+    @Published var moveWorkspaceToNextDisplay: AppHotKey?
+    @Published var maximizeWindowsOnWorkspaceMove = false
+    @Published var restoreWindowsOnWorkspaceMove = true
+    @Published var restoreWindowsOnDisplayReconnect = true
     @Published var switchToPreviousWorkspace: AppHotKey?
     @Published var switchToNextWorkspace: AppHotKey?
 
@@ -86,6 +90,10 @@ final class WorkspaceSettings: ObservableObject {
             $loopWorkspacesOnAllDisplays.settingsPublisher(),
             $switchWorkspaceOnCursorScreen.settingsPublisher(),
             $switchToRecentWorkspace.settingsPublisher(),
+            $moveWorkspaceToNextDisplay.settingsPublisher(),
+            $maximizeWindowsOnWorkspaceMove.settingsPublisher(),
+            $restoreWindowsOnWorkspaceMove.settingsPublisher(),
+            $restoreWindowsOnDisplayReconnect.settingsPublisher(),
             $switchToPreviousWorkspace.settingsPublisher(),
             $switchToNextWorkspace.settingsPublisher(),
 
@@ -131,6 +139,10 @@ extension WorkspaceSettings: SettingsProtocol {
         loopWorkspacesOnAllDisplays = appSettings.loopWorkspacesOnAllDisplays ?? false
         switchWorkspaceOnCursorScreen = appSettings.switchWorkspaceOnCursorScreen ?? false
         switchToRecentWorkspace = appSettings.switchToRecentWorkspace
+        moveWorkspaceToNextDisplay = appSettings.moveWorkspaceToNextDisplay
+        maximizeWindowsOnWorkspaceMove = appSettings.maximizeWindowsOnWorkspaceMove ?? false
+        restoreWindowsOnWorkspaceMove = appSettings.restoreWindowsOnWorkspaceMove ?? true
+        restoreWindowsOnDisplayReconnect = appSettings.restoreWindowsOnDisplayReconnect ?? true
         switchToPreviousWorkspace = appSettings.switchToPreviousWorkspace
         switchToNextWorkspace = appSettings.switchToNextWorkspace
 
@@ -167,6 +179,10 @@ extension WorkspaceSettings: SettingsProtocol {
         appSettings.loopWorkspacesOnAllDisplays = loopWorkspacesOnAllDisplays
         appSettings.switchWorkspaceOnCursorScreen = switchWorkspaceOnCursorScreen
         appSettings.switchToRecentWorkspace = switchToRecentWorkspace
+        appSettings.moveWorkspaceToNextDisplay = moveWorkspaceToNextDisplay
+        appSettings.maximizeWindowsOnWorkspaceMove = maximizeWindowsOnWorkspaceMove
+        appSettings.restoreWindowsOnWorkspaceMove = restoreWindowsOnWorkspaceMove
+        appSettings.restoreWindowsOnDisplayReconnect = restoreWindowsOnDisplayReconnect
         appSettings.switchToPreviousWorkspace = switchToPreviousWorkspace
         appSettings.switchToNextWorkspace = switchToNextWorkspace
 

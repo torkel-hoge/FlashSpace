@@ -40,6 +40,7 @@ final class WorkspaceManager: ObservableObject {
     private let hideAgainSubject = PassthroughSubject<HideAppsRequest, Never>()
 
     private lazy var focusedWindowTracker = AppDependencies.shared.focusedWindowTracker
+    private let windowLayouts: WorkspaceWindowLayouts
 
     private let workspaceRepository: WorkspaceRepository
     private let workspaceSettings: WorkspaceSettings
@@ -64,6 +65,11 @@ final class WorkspaceManager: ObservableObject {
         self.pictureInPictureManager = pictureInPictureManager
         self.workspaceTransitionManager = workspaceTransitionManager
         self.displayManager = displayManager
+        self.windowLayouts = WorkspaceWindowLayouts(
+            repository: workspaceRepository,
+            profiles: profilesRepository,
+            settings: settingsRepository.workspaceSettings
+        )
 
         PermissionsManager.shared.askForAccessibilityPermissions()
         observe()
@@ -81,6 +87,7 @@ final class WorkspaceManager: ObservableObject {
                 self?.activeWorkspace = [:]
                 self?.mostRecentWorkspace = [:]
                 self?.activeWorkspaceDetails = nil
+                self?.windowLayouts.reset()
             }
             .store(in: &cancellables)
 
@@ -562,6 +569,100 @@ extension WorkspaceManager {
 
         (unassignedApps.first ?? NSWorkspace.shared.runningApplications.first(where: \.isFinder))?
             .activate()
+    }
+
+    func moveWorkspaceToNextDisplay() {
+        guard !workspaceSettings.isPaused else { return }
+
+        let screens = NSScreen.screens
+        guard screens.count > 1 else { return }
+        let focusedDisplay = NSWorkspace.shared.frontmostApplication?.focusedWindow?.frame?.getDisplay() ?? .current
+        guard let sourceIndex = screens.firstIndex(where: { $0.localizedName == focusedDisplay }),
+              var workspace = activeWorkspace[screens[sourceIndex].localizedName] else {
+            showWorkspaceMoveError("No active workspace on this display")
+            return
+        }
+
+        let source = screens[sourceIndex]
+        let target = screens[(sourceIndex + 1) % screens.count]
+        let displayNames = screens.map(\.localizedName)
+        guard Set(displayNames).count == screens.count else {
+            showWorkspaceMoveError("Moving workspaces requires distinct display names")
+            return
+        }
+
+        let windows = NSWorkspace.shared.runningRegularApps
+            .filter { !$0.isHidden && workspace.apps.containsApp($0) }
+            .flatMap(\.allWindows)
+            .filter {
+                $0.frame.getDisplay() == source.localizedName && $0.window.canRestoreLayout
+            }
+        guard !windows.isEmpty else {
+            showWorkspaceMoveError("No movable workspace windows on this display")
+            return
+        }
+        guard moveWindows(windows, from: source, to: target) else { return }
+
+        windowLayouts.finishMove(windows, from: source, to: target)
+
+        if !workspace.isDynamic {
+            workspace.display = target.localizedName
+            workspaceRepository.updateWorkspace(workspace)
+            NotificationCenter.default.post(name: .appsListChanged, object: nil)
+        }
+        let displays = workspace.displays
+        activeWorkspace = activeWorkspace.filter { $0.value.id != workspace.id || displays.contains($0.key) }
+        mostRecentWorkspace = mostRecentWorkspace.filter { $0.value.id != workspace.id || displays.contains($0.key) }
+        activateWorkspace(workspace, setFocus: true)
+    }
+
+    private func moveWindows(
+        _ windows: [(window: AXUIElement, frame: CGRect)],
+        from source: NSScreen,
+        to target: NSScreen
+    ) -> Bool {
+        let sourceFrame = source.normalizedVisibleFrame
+        let targetFrame = target.normalizedVisibleFrame
+
+        for (index, entry) in windows.enumerated() {
+            let frame = entry.frame
+            let position = CGPoint(
+                x: workspaceWindowOrigin(
+                    frame.minX, size: frame.width, sourceStart: sourceFrame.minX,
+                    target: targetFrame.minX...targetFrame.maxX
+                ),
+                y: workspaceWindowOrigin(
+                    frame.minY, size: frame.height, sourceStart: sourceFrame.minY,
+                    target: targetFrame.minY...targetFrame.maxY
+                )
+            )
+            if entry.window.setPosition(position), entry.window.frame?.getDisplay() == target.localizedName {
+                continue
+            }
+            for moved in windows.prefix(index + 1).reversed() where moved.window.frame?.origin != moved.frame.origin {
+                moved.window.setPosition(moved.frame.origin)
+            }
+            showWorkspaceMoveError("Could not move all workspace windows")
+            return false
+        }
+        return true
+    }
+
+    private func workspaceWindowOrigin(
+        _ origin: CGFloat,
+        size: CGFloat,
+        sourceStart: CGFloat,
+        target: ClosedRange<CGFloat>
+    ) -> CGFloat {
+        let lastOrigin = target.upperBound - size
+        if lastOrigin < target.lowerBound {
+            return (target.lowerBound + lastOrigin) / 2
+        }
+        return min(max(target.lowerBound + origin - sourceStart, target.lowerBound), lastOrigin)
+    }
+
+    private func showWorkspaceMoveError(_ message: String) {
+        Toast.showWith(icon: "exclamationmark.triangle", message: message, textColor: .gray)
     }
 
     func activateWorkspace(next: Bool, skipEmpty: Bool, loop: Bool) {

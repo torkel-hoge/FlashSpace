@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import ColorSync
 
 extension NSScreen {
     /// Returns the screen's frame where (x,y) is top-left corner relative
@@ -18,6 +19,31 @@ extension NSScreen {
             width: frame.width,
             height: frame.height
         )
+    }
+
+    var normalizedVisibleFrame: CGRect {
+        let bounds = normalizedFrame
+        return CGRect(
+            x: visibleFrame.minX,
+            y: bounds.minY + frame.maxY - visibleFrame.maxY,
+            width: visibleFrame.width,
+            height: visibleFrame.height
+        )
+    }
+
+    var layoutDisplayID: String? {
+        guard let number = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber,
+              let uuid = CGDisplayCreateUUIDFromDisplayID(number.uint32Value)?.takeRetainedValue() else {
+            return nil
+        }
+        return CFUUIDCreateString(nil, uuid) as String
+    }
+
+    var isExternal: Bool {
+        guard let number = deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return false
+        }
+        return CGDisplayIsBuiltin(number.uint32Value) == 0
     }
 
     static func isConnected(_ display: DisplayName) -> Bool {
