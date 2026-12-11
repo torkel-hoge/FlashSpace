@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+  <channel>
+    <title>FlashSpace Fork updates</title>
+    <link>https://github.com/torkel-hoge/FlashSpace/releases</link>
+    <sparkle:bundleIdentifier>local.flashspace.monitor-move</sparkle:bundleIdentifier>
+    <item>
+      <title>FlashSpace Fork 4.19.83 (839c1b9ce750)</title>
+      <sparkle:version>1003</sparkle:version>
+      <sparkle:shortVersionString>4.19.83</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/torkel-hoge/FlashSpace/releases/download/custom-1003-839c1b9ce750/FlashSpace-Fork-macOS-arm64-839c1b9ce750.zip" sparkle:edSignature="1wbBDrj/NKQ1Ihm4qnuewg9judebgY3PrVRCN61PYG4T51dZcPlNp8wGuPL1YyaEkS9f1XudoYDqwqct4G2uAw==" length="6981954" type="application/octet-stream"></enclosure>
+    </item>
+  </channel>
+</rss><!-- sparkle-signatures:
+edSignature: 9O/u+KXZiX9TnmoBHtjAK4wkGu8cIN1206NvlBwFsAtt0y1UJpmY1HxaTN2Ok4tSNL/9yYjGdYr66x1jpjwwCw==
+length: 1206
+-->
