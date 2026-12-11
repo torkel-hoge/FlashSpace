@@ -112,6 +112,7 @@ jobs:
             -configuration Debug \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .build-ci \
+            -clonedSourcePackagesDirPath "$RUNNER_TEMP/swift-packages" \
             CURRENT_PROJECT_VERSION="$build_number" CODE_SIGN_IDENTITY=-
 
           app=.build-ci/Build/Products/Debug/FlashSpace-Fork.app
@@ -126,8 +127,7 @@ jobs:
 
           mkdir "$RUNNER_TEMP/binaries"
           archive="$RUNNER_TEMP/binaries/FlashSpace-Fork-macOS-arm64-${CANDIDATE_SHA:0:12}.zip"
-          ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
-          unzip -tq "$archive"
+          bash .github/scripts/package-fork.sh "$app" "$RUNNER_TEMP/swift-packages/checkouts" "$archive"
 
       - name: Transfer verified archive
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

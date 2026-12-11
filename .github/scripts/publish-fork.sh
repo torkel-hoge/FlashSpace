@@ -43,6 +43,9 @@ if [[ "$CANDIDATE_SHA" != "$GITHUB_SHA" ]]; then
     git merge-base --is-ancestor "$GITHUB_SHA" "$CANDIDATE_SHA"
 fi
 
+unzip -p "$archive_path" LICENSE >/dev/null
+unzip -p "$archive_path" Third-Party-Notices/Sources.txt >/dev/null
+unzip -p "$archive_path" FlashSpace-Fork.app/Contents/Resources/Third-Party-Notices/Sources.txt >/dev/null
 unzip -p "$archive_path" FlashSpace-Fork.app/Contents/Info.plist > "$RUNNER_TEMP/fork-app-info.plist"
 plist="$RUNNER_TEMP/fork-app-info.plist"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$build_number"
@@ -74,6 +77,7 @@ cat > "$feed_path" <<APPCAST
     <sparkle:bundleIdentifier>local.flashspace.monitor-move</sparkle:bundleIdentifier>
     <item>
       <title>FlashSpace Fork $marketing_version ($short_sha)</title>
+      <link>$release_url/tag/$tag</link>
       <sparkle:version>$build_number</sparkle:version>
       <sparkle:shortVersionString>$marketing_version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
@@ -99,10 +103,16 @@ notes="$RUNNER_TEMP/release-notes.md"
     if [[ -n "$UPSTREAM_TAG" ]]; then
         printf 'Includes upstream FlashSpace %s.\n\n' "$UPSTREAM_TAG"
     fi
+    source_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+    source_date=$(git show -s --format=%cs "$CANDIDATE_SHA")
+    printf '### Source and license\n\n'
+    printf 'This is a modified build of [upstream FlashSpace](https://github.com/wojciech-kulik/FlashSpace), distributed under the [GNU GPL v3.0](%s/blob/%s/LICENSE). Fork changes through %s.\n\n' "$source_url" "$tag" "$source_date"
+    printf '[Download the source for this exact tag](%s/archive/refs/tags/%s.zip) or [browse it](%s/tree/%s). The app ZIP includes the GPL and third-party notices.\n\n' "$source_url" "$tag" "$source_url" "$tag"
     printf 'Sparkle verifies the update archive with the fork signing key. The app uses an ad hoc signature and has not been notarized by Apple.\n'
 } > "$notes"
 if gh release view "$tag" >/dev/null 2>&1; then
     gh release upload "$tag" "$archive_path" "$archive_path.sha256" --clobber
+    gh release edit "$tag" --notes-file "$notes"
 else
     gh release create "$tag" "$archive_path" "$archive_path.sha256" \
         --target "$CANDIDATE_SHA" --prerelease --latest=false \
