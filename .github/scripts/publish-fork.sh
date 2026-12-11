@@ -15,10 +15,10 @@ archive_path="$publish_dir/$archive"
 feed_path="$publish_dir/appcast.xml"
 feed_ref=refs/heads/updates
 
-feed_parent=()
+feed_parent=
 if git ls-remote --exit-code origin "$feed_ref" > "$RUNNER_TEMP/feed-ref"; then
     git fetch --no-tags origin "$feed_ref"
-    feed_parent=(-p "$(git rev-parse FETCH_HEAD)")
+    feed_parent=$(git rev-parse FETCH_HEAD)
     git show 'FETCH_HEAD:appcast.xml' > "$RUNNER_TEMP/previous-appcast.xml"
     previous_version=$(xmllint --xpath 'string(//*[local-name()="version"])' "$RUNNER_TEMP/previous-appcast.xml")
     [[ "$previous_version" =~ ^[0-9]+$ ]]
@@ -111,8 +111,12 @@ fi
 
 blob=$(git hash-object -w "$feed_path")
 tree=$(printf '100644 blob %s\tappcast.xml\n' "$blob" | git mktree)
+commit_args=("$tree")
+if [[ -n "$feed_parent" ]]; then
+    commit_args+=(-p "$feed_parent")
+fi
 commit=$(git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-    commit-tree "$tree" "${feed_parent[@]}" -m "Publish Sparkle build $build_number")
+    commit-tree "${commit_args[@]}" -m "Publish Sparkle build $build_number")
 git push origin "$commit:$feed_ref"
 printf '[Published build %s](%s/tag/%s)\n' "$build_number" "$release_url" "$tag" >> "$GITHUB_STEP_SUMMARY"
