@@ -13,10 +13,6 @@ on:
         options: [sync, build]
         default: sync
 
-concurrency:
-  group: flashspace-fork-release
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -143,6 +139,9 @@ jobs:
 
   publish:
     needs: [prepare, build]
+    concurrency:
+      group: flashspace-fork-release
+      cancel-in-progress: false
     runs-on: macos-26
     timeout-minutes: 15
     permissions:
