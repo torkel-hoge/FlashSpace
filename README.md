@@ -8,6 +8,10 @@
 FlashSpace is a blazingly-fast virtual workspace manager for macOS, designed to
 enhance and replace native macOS Spaces. No more waiting for macOS animations.
 
+The `custom` branch adds a shortcut for moving workspaces between displays and
+restores window layouts across moves, display reconnects, and app restarts.
+See [Workspace Moves and Layouts](#workspace-moves-and-layouts).
+
 <img width="806" height="582" alt="FlashSpace" src="https://github.com/user-attachments/assets/630c1095-d2df-4288-a21a-893f41e687f2" />
 
 ## ⚙️ Installation
@@ -25,7 +29,16 @@ brew install flashspace
 
 ### Download Binary
 
-See: [Releases Page].
+For this fork, download `FlashSpace-Monitor-Move-arm64.zip` from the newest
+prerelease on the [fork's Releases page]. GitHub Actions publishes an Apple
+Silicon build after each successful build of `custom`. The app uses an ad hoc
+signature and has not been notarized by Apple.
+
+Quit FlashSpace if it is running, extract the archive, and move
+`FlashSpace-Monitor-Move.app` to **Applications**. Grant **FlashSpace Monitor Move**
+access in **System Settings → Privacy & Security → Accessibility**.
+
+The [upstream Releases page] hosts the original FlashSpace builds.
 
 ### Build From Source
 
@@ -152,6 +165,37 @@ FlashSpace supports two modes of display assignment:
 
 The display assignment mode can be changed in the App Settings -> Workspaces.
 
+## Workspace Moves and Layouts
+
+1. Connect at least two displays with distinct names.
+2. In **Settings → Workspaces → Shortcuts**, assign a key to
+   **Move Workspace to Next Display**.
+3. Focus an app on the display where the workspace is active and press the
+   shortcut. It moves the workspace's standard windows from that display
+   to the next connected display. With two displays, pressing it again
+   from the destination moves the workspace back.
+
+In **Static** mode, FlashSpace saves the destination as the workspace's assigned
+display. In **Dynamic** mode, it determines the workspace's displays from the
+locations of its apps' windows. Minimized and fullscreen windows are skipped.
+
+- **Restore Window Layout on Workspace Move** is on by default. It restores
+  each matched window's last size and position on the destination display.
+- **Maximize Windows When Moving Workspace** fills the destination's usable
+  area when a matched window has no saved layout there. It respects the Dock
+  and menu bar and applies only if the app allows the resize.
+- **Restore Windows on Display Reconnect** is on by default under
+  **Settings → Workspaces → Displays Customization**. It restores matching
+  windows after an external display reconnects or when FlashSpace starts with
+  that display connected.
+
+FlashSpace stores layouts by profile and display in
+`~/.config/flashspace/monitor-move-layouts.json`. To match a reopened window,
+it uses the app and document identifier when available, or the app and exact
+window title. Restore skips ambiguous matches and windows that are still
+closed. If the usable area shrank, FlashSpace attempts to fit the saved window
+within the new bounds.
+
 ## 🖥️ SketchyBar Integration
 
 FlashSpace can be integrated with [SketchyBar] and other tools. The app runs a
@@ -271,9 +315,9 @@ results from the lack of a public API in macOS to hide specific windows.
 Currently, the only options are to move a window to a screen corner or minimize
 it - neither of which provides an ideal user experience.
 
-### 👉 No Support For Layouts
+### 👉 Upstream Layout Scope
 
-FlashSpace doesn't support moving windows, resizing, or changing their layout.
+Upstream FlashSpace leaves window moves, resizing, and layout to window managers.
 This is a conscious decision to keep the app simple and fast.
 
 This feature would introduce significant complexity and could negatively impact
@@ -407,7 +451,8 @@ Big thanks to all the sponsors who support this project 🍻!
 
 [SketchyBar]: https://github.com/FelixKratz/SketchyBar
 [XcodeGen]: https://github.com/yonaskolb/XcodeGen
-[Releases Page]: https://github.com/wojciech-kulik/FlashSpace/releases
+[fork's Releases page]: https://github.com/torkel-hoge/FlashSpace/releases
+[upstream Releases page]: https://github.com/wojciech-kulik/FlashSpace/releases
 [SKHD]: https://github.com/koekeishiya/skhd
 [XcodeProjectCLI]: https://github.com/wojciech-kulik/XcodeProjectCLI
 [Raycast extension]: https://www.raycast.com/krmbzds/flashspace
