@@ -13,7 +13,7 @@ final class GeneralSettings: ObservableObject {
     @Published var toggleFlashSpace: AppHotKey?
     @Published var showFloatingNotifications = true
     @Published var pauseResumeFlashSpace: AppHotKey?
-    @Published var checkForUpdatesAutomatically = false {
+    @Published var checkForUpdatesAutomatically = true {
         didSet { UpdatesManager.shared.autoCheckForUpdates = checkForUpdatesAutomatically }
     }
 
@@ -44,7 +44,7 @@ extension GeneralSettings: SettingsProtocol {
         observer = nil
         showFlashSpace = appSettings.showFlashSpace
         toggleFlashSpace = appSettings.toggleFlashSpace
-        checkForUpdatesAutomatically = appSettings.checkForUpdatesAutomatically ?? false
+        checkForUpdatesAutomatically = appSettings.checkForUpdatesAutomatically ?? true
         showFloatingNotifications = appSettings.showFloatingNotifications ?? true
         pauseResumeFlashSpace = appSettings.pauseResumeFlashSpace
         observe()

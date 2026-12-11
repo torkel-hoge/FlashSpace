@@ -29,14 +29,29 @@ brew install flashspace
 
 ### Download Binary
 
-For this fork, download `FlashSpace-Monitor-Move-arm64.zip` from the newest
-prerelease on the [fork's Releases page]. GitHub Actions publishes an Apple
-Silicon build after each successful build of `custom`. The app uses an ad hoc
-signature and has not been notarized by Apple.
+Download the newest `FlashSpace-Fork-macOS-arm64-<commit>.zip` from the
+[fork's Releases page]. The release title shows the upstream FlashSpace version
+and the short commit hash. The app uses an ad hoc signature and has not been
+notarized by Apple.
 
 Quit FlashSpace if it is running, extract the archive, and move
-`FlashSpace-Monitor-Move.app` to **Applications**. Grant **FlashSpace Monitor Move**
-access in **System Settings → Privacy & Security → Accessibility**.
+`FlashSpace-Fork.app` to **Applications**. Add **FlashSpace Fork** under
+**System Settings → Privacy & Security → Accessibility**. If you have an older
+`FlashSpace-Monitor-Move.app`, quit it and use the new app.
+
+### Updates from this fork
+
+Install a current **FlashSpace Fork** build once to switch to the fork's
+update channel. Use **Check for Updates** in the menu bar, or enable
+**Settings → General → Automatically check for updates**. Sparkle verifies
+the signed update feed and archive before installing a newer build. macOS
+may ask for Accessibility access again after an ad hoc signed update.
+
+GitHub Actions checks daily for new stable upstream releases and builds a
+merge candidate before updating `custom`. A successful build is published
+as a prerelease and added to the [fork's update feed]. On a conflict or build
+failure, the workflow leaves `custom` and the feed in place and opens an
+issue assigned to the fork owner.
 
 The [upstream Releases page] hosts the original FlashSpace builds.
 
@@ -452,6 +467,7 @@ Big thanks to all the sponsors who support this project 🍻!
 [SketchyBar]: https://github.com/FelixKratz/SketchyBar
 [XcodeGen]: https://github.com/yonaskolb/XcodeGen
 [fork's Releases page]: https://github.com/torkel-hoge/FlashSpace/releases
+[fork's update feed]: https://raw.githubusercontent.com/torkel-hoge/FlashSpace/updates/appcast.xml
 [upstream Releases page]: https://github.com/wojciech-kulik/FlashSpace/releases
 [SKHD]: https://github.com/koekeishiya/skhd
 [XcodeProjectCLI]: https://github.com/wojciech-kulik/XcodeProjectCLI

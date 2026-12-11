@@ -2,61 +2,200 @@ name: Publish fork build
 
 on:
   push:
-    branches:
-      - custom
+    branches: [custom]
+  schedule:
+    - cron: '23 7 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Check for an upstream release or build the current custom branch
+        type: choice
+        options: [sync, build]
+        default: sync
 
 concurrency:
-  group: flashspace-fork-release-${{ github.sha }}
+  group: flashspace-fork-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
-  publish:
-    if: github.repository == 'torkel-hoge/FlashSpace'
-    runs-on: macos-26
-    timeout-minutes: 30
-    permissions:
-      contents: write
+  prepare:
+    if: github.repository == 'torkel-hoge/FlashSpace' && github.ref == 'refs/heads/custom'
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      candidate: ${{ steps.plan.outputs.candidate }}
+      upstream: ${{ steps.plan.outputs.upstream }}
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
+      - name: Check out custom
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Generate project
+      - name: Prepare candidate without pushing
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        shell: bash
+        run: |
+          echo "build=true" >> "$GITHUB_OUTPUT"
+          echo "candidate=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push || "$MODE" == build ]]; then
+            exit 0
+          fi
+
+          upstream=$(gh api repos/wojciech-kulik/FlashSpace/releases/latest --jq .tag_name)
+          [[ "$upstream" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          git fetch --no-tags https://github.com/wojciech-kulik/FlashSpace.git "refs/tags/$upstream"
+          upstream_commit=$(git rev-parse 'FETCH_HEAD^{commit}')
+          if git merge-base --is-ancestor "$upstream_commit" HEAD; then
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Already contains $upstream" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              merge --no-ff -m "Merge upstream FlashSpace $upstream" "$upstream_commit"
+          git branch sync-candidate
+          git bundle create "$RUNNER_TEMP/candidate.bundle" sync-candidate "^$GITHUB_SHA"
+          echo "candidate=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Transfer the merge candidate
+        if: steps.plan.outputs.candidate != github.sha && steps.plan.outputs.build == 'true'
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: merge-candidate
+          path: ${{ runner.temp }}/candidate.bundle
+          retention-days: 1
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.build == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Check out the fork base
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download the merge candidate
+        if: needs.prepare.outputs.candidate != github.sha
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3f8a56943fffe632ef53 # v6
+        with:
+          name: merge-candidate
+          path: ${{ runner.temp }}/candidate
+
+      - name: Check out the merge candidate
+        if: needs.prepare.outputs.candidate != github.sha
+        env:
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.candidate }}
+        run: |
+          git fetch "$RUNNER_TEMP/candidate/candidate.bundle" sync-candidate
+          test "$(git rev-parse FETCH_HEAD)" = "$CANDIDATE_SHA"
+          git checkout --detach "$CANDIDATE_SHA"
+
+      - name: Build and verify FlashSpace Fork
+        env:
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.candidate }}
+        shell: bash
         run: |
           brew install xcodegen
           xcodegen generate
-
-      - name: Build for Apple Silicon
-        run: |
+          build_number=$((1000 + GITHUB_RUN_NUMBER))
           xcodebuild build \
             -project FlashSpace.xcodeproj \
             -scheme FlashSpace \
             -configuration Debug \
             -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath .build-ci \
-            CODE_SIGN_IDENTITY=-
+            CURRENT_PROJECT_VERSION="$build_number" CODE_SIGN_IDENTITY=-
 
-      - name: Verify and package application
-        run: |
-          app=.build-ci/Build/Products/Debug/FlashSpace-Monitor-Move.app
-          archive=FlashSpace-Monitor-Move-arm64.zip
+          app=.build-ci/Build/Products/Debug/FlashSpace-Fork.app
+          plist="$app/Contents/Info.plist"
           test -x "$app/Contents/Resources/flashspace"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = local.flashspace.monitor-move
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$build_number"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$plist")" = https://raw.githubusercontent.com/torkel-hoge/FlashSpace/updates/appcast.xml
+          test "$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$plist")" = 'GFYvJ/9y9DwQZnY7ybWQAcA+6yboe13bN0BfsHWQTvg='
+          test "$(/usr/libexec/PlistBuddy -c 'Print :SURequireSignedFeed' "$plist")" = true
           codesign --verify --deep --strict "$app"
+
+          mkdir "$RUNNER_TEMP/binaries"
+          archive="$RUNNER_TEMP/binaries/FlashSpace-Fork-macOS-arm64-${CANDIDATE_SHA:0:12}.zip"
           ditto -c -k --sequesterRsrc --keepParent "$app" "$archive"
           unzip -tq "$archive"
-          shasum -a 256 "$archive" > "$archive.sha256"
 
-      - name: Publish prerelease
+      - name: Transfer verified archive
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: flashspace-archive
+          path: ${{ runner.temp }}/binaries/*.zip
+          if-no-files-found: error
+          retention-days: 2
+
+  publish:
+    needs: [prepare, build]
+    runs-on: macos-26
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the fork publisher
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: Download the verified archive
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3f8a56943fffe632ef53 # v6
+        with:
+          name: flashspace-archive
+          path: ${{ runner.temp }}/binaries
+
+      - name: Download the merge candidate
+        if: needs.prepare.outputs.candidate != github.sha
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3f8a56943fffe632ef53 # v6
+        with:
+          name: merge-candidate
+          path: ${{ runner.temp }}/candidate
+
+      - name: Sign, merge the tested candidate, and publish
         env:
           GH_TOKEN: ${{ github.token }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          CANDIDATE_SHA: ${{ needs.prepare.outputs.candidate }}
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.upstream }}
+        run: bash .github/scripts/publish-fork.sh
+
+  notify:
+    needs: [prepare, build, publish]
+    if: failure() && github.repository == 'torkel-hoge/FlashSpace'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Notify the fork owner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_TAG: ${{ needs.prepare.outputs.upstream }}
+        shell: bash
         run: |
-          tag="custom-${GITHUB_SHA:0:12}"
-          archive=FlashSpace-Monitor-Move-arm64.zip
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "$archive" "$archive.sha256" --clobber
+          if [[ -n "$UPSTREAM_TAG" ]]; then
+            title="Upstream sync failed for $UPSTREAM_TAG"
           else
-            gh release create "$tag" "$archive" "$archive.sha256" \
-              --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "FlashSpace Fork ${GITHUB_SHA:0:12}" \
-              --notes "Automated Apple Silicon build of custom at $GITHUB_SHA. The app is ad hoc signed and has not been notarized."
+            title="FlashSpace fork build failed"
+          fi
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          issue=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "$title in:title" \
+            --json number,title --jq "map(select(.title == \"$title\")) | first | .number // empty")
+          if [[ -z "$issue" ]]; then
+            printf 'Review the failed step in [GitHub Actions](%s). A conflict or failed build stops before updating `custom` or publishing an update.\n' "$run_url" |
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --assignee torkel-hoge --body-file -
           fi

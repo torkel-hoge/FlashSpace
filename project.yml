@@ -39,8 +39,11 @@ targets:
     info:
       path: FlashSpace/Info.plist
       properties:
-        SUPublicEDKey: hbvsYKL66p7w+2WUBbAqOvUcUNckSstWcrwTaCBwZJM=
-        SUFeedURL: https://wojciechkulik.pl/FlashSpace/appcast.xml
+        SUPublicEDKey: GFYvJ/9y9DwQZnY7ybWQAcA+6yboe13bN0BfsHWQTvg=
+        SUFeedURL: https://raw.githubusercontent.com/torkel-hoge/FlashSpace/updates/appcast.xml
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SUAutomaticallyUpdate: true
 
     settings:
       base:
@@ -60,9 +63,9 @@ targets:
         INFOPLIST_KEY_NSHumanReadableCopyright: © 2025 Wojciech Kulik. All rights reserved.
       configs:
         debug:
-          INFOPLIST_KEY_CFBundleDisplayName: FlashSpace Monitor Move
-          INFOPLIST_KEY_CFBundleName: FlashSpace Monitor Move
-          PRODUCT_NAME: FlashSpace-Monitor-Move
+          INFOPLIST_KEY_CFBundleDisplayName: FlashSpace Fork
+          INFOPLIST_KEY_CFBundleName: FlashSpace Fork
+          PRODUCT_NAME: FlashSpace-Fork
           PRODUCT_BUNDLE_IDENTIFIER: local.flashspace.monitor-move
 
     dependencies:
