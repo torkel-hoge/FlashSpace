@@ -7,14 +7,14 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <sparkle:bundleIdentifier>local.flashspace.monitor-move</sparkle:bundleIdentifier>
     <item>
       <title>FlashSpace Fork 4.19.83 (754d60883fff)</title>
-      <link>https://github.com/torkel-hoge/FlashSpace/releases/tag/custom-1004-754d60883fff</link>
-      <sparkle:version>1004</sparkle:version>
+      <link>https://github.com/torkel-hoge/FlashSpace/releases/tag/custom-1005-754d60883fff</link>
+      <sparkle:version>1005</sparkle:version>
       <sparkle:shortVersionString>4.19.83</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/torkel-hoge/FlashSpace/releases/download/custom-1004-754d60883fff/FlashSpace-Fork-macOS-arm64-754d60883fff.zip" sparkle:edSignature="v+6nJ192d37FGWdTtUH9HoRxRrIZHJ0XWl+tfdNMIp/yPbYQpyriIgrNiejY+DnxnSWj3b+EMuJVX3aqyP9lAA==" length="7043146" type="application/octet-stream"></enclosure>
+      <enclosure url="https://github.com/torkel-hoge/FlashSpace/releases/download/custom-1005-754d60883fff/FlashSpace-Fork-macOS-arm64-754d60883fff.zip" sparkle:edSignature="5cP/vF8MGeAXUwyZPHjgNs5yHlZkk2BGvoWuMzHD2DvP/kpsA6FXY8Rdevc5G++IKWVoJD3UYPgDkyj5J+paAQ==" length="7043141" type="application/octet-stream"></enclosure>
     </item>
   </channel>
 </rss><!-- sparkle-signatures:
-edSignature: lPaJyZpraULU9BLpKA9QaqJ+lVaAV5sgWKpu16BjtlHrhMXl8WQPH1/lVnfvuZXqADDawhocgJCvQWTTxuvpAQ==
+edSignature: ds1kHYDYKmE5qwBkBT6vIP4cWY/152ycfTzyScZpsnVdN6cjnroJ/Mx6HPjVKAbgSXTyfBBwqBZeG/tws8ABDg==
 length: 1305
 -->
